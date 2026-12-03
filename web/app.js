@@ -18,6 +18,10 @@ const state = {
   syncing: false,
   server: ""
 };
+let view = "list";
+let calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+let calendarDay = null;
+let calendarOverview = true;
 
 /* ---------------- storage ---------------- */
 
@@ -77,6 +81,7 @@ function saveState() {
   localStorage.setItem("bd_pending", JSON.stringify(state.pending));
   localStorage.setItem("bd_rev", String(state.rev));
   localStorage.setItem("bd_lastsync", String(state.lastSyncAt));
+  if (window.BirthdayNative) window.BirthdayNative.updateBirthdays(JSON.stringify(state.items));
 }
 
 function restoreState() {
@@ -93,6 +98,7 @@ function restoreState() {
   const override = (localStorage.getItem("bd_server") || "").trim();
   state.server = override || (serverCandidates()[0] || "http://localhost:" + DEFAULT_PORT);
   $("sUrl").value = state.server;
+  if (window.BirthdayNative) window.BirthdayNative.updateBirthdays(JSON.stringify(state.items));
 }
 
 /* ---------------- date helpers ---------------- */
@@ -238,17 +244,47 @@ function visibleItems() {
     .sort((a, b) => a._days - b._days || a.name.localeCompare(b.name));
 }
 
+function selectGroup(group, direction) {
+  if (direction && group !== state.group) {
+    const content = $("viewBody");
+    content.classList.remove("slide-left", "slide-right");
+    void content.offsetWidth;
+    content.classList.add(direction < 0 ? "slide-left" : "slide-right");
+  }
+  state.group = group;
+  document.querySelectorAll(".chip").forEach((c) => {
+    c.classList.toggle("active", c.dataset.group === group);
+    c.setAttribute("aria-pressed", String(c.dataset.group === group));
+  });
+  render();
+}
+
 function render() {
   const list = $("list");
-  const items = visibleItems();
-  $("empty").classList.toggle("hidden", items.length > 0);
+  let items = visibleItems();
+  $("calendar").classList.toggle("hidden", view !== "calendar");
+  if (view === "calendar") {
+    renderCalendar(items);
+    items = items.filter(it => {
+      if (calendarOverview) return false;
+      const [m, d] = it.date.split("-").map(Number);
+      return m === calendarMonth.getMonth() + 1 && (calendarDay === null || d === calendarDay);
+    });
+    items.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
+    items = items.map(it => {
+      const [m, d] = it.date.split("-").map(Number);
+      const occurrence = new Date(calendarMonth.getFullYear(), m - 1, d);
+      return { ...it, _occ: occurrence, _turn: turningAge(it, occurrence) };
+    });
+  }
+  $("empty").classList.toggle("hidden", items.length > 0 || (view === "calendar" && calendarOverview));
   if (!items.length) { list.innerHTML = ""; return; }
 
   let lastMonth = null;
   let html = "";
   for (const it of items) {
     const [m, d] = it.date.split("-").map(Number);
-    if (state.search === "" && state.group === "*") {
+    if (view === "list" && state.search === "" && state.group === "*") {
       if (m !== lastMonth) {
         lastMonth = m;
         html += `<div class="month-label">${MONTHS_LONG[m - 1]}</div>`;
@@ -281,6 +317,38 @@ function render() {
       </div>`;
   }
   list.innerHTML = html;
+}
+
+function calendarCells(year, month, items, compact) {
+  const byDay = {};
+  items.forEach(it => {
+    const [m, day] = it.date.split("-").map(Number);
+    if (m !== month + 1) return;
+    (byDay[day] ||= []).push(it.name);
+  });
+  let cells = '<span></span>'.repeat(new Date(year, month, 1).getDay());
+  for (let day = 1; day <= daysInMonth(year, month + 1); day++) {
+    const names = byDay[day] || [];
+    const badges = names.map(name => `<span class="birthday-badge" style="--birthday-hue:${hueFor(name)}" aria-hidden="true">${esc(initial(name))}</span>`).join("");
+    const today = new Date();
+    const isToday = today.getFullYear() === year && today.getMonth() === month && today.getDate() === day;
+    const label = `${MONTHS_LONG[month]} ${day}${names.length ? ': ' + names.join(', ') : ''}`;
+    const tag = compact ? 'span' : 'button';
+    const attrs = compact ? '' : ` type="button" data-day="${day}"`;
+    cells += `<${tag}${attrs} class="calendar-day ${names.length ? 'has-birthday' : ''} ${calendarDay === day && !compact ? 'selected' : ''} ${isToday ? 'today' : ''}" aria-label="${esc(label)}" title="${esc(label)}">${badges ? `<span class="birthday-badges">${badges}</span>` : ''}<span class="calendar-date">${day}</span></${tag}>`;
+  }
+  return cells;
+}
+
+function renderCalendar(items) {
+  const year = calendarMonth.getFullYear(), month = calendarMonth.getMonth();
+  const weekdays = ['S','M','T','W','T','F','S'].map(d => `<span class="weekday">${d}</span>`).join('');
+  if (calendarOverview) {
+    const months = MONTHS_LONG.map((name, m) => `<button type="button" class="year-month" data-open-month="${m}" aria-label="Open ${name} ${year}"><strong>${name}</strong><span class="calendar-grid">${weekdays}${calendarCells(year, m, items, true)}</span></button>`).join('');
+    $("calendar").innerHTML = `<div class="calendar-head"><button type="button" data-year="-1" aria-label="Previous year">‹</button><strong>${year}</strong><button type="button" data-year="1" aria-label="Next year">›</button></div><div class="year-grid">${months}</div><p class="calendar-hint">Select a month to see its events</p>`;
+  } else {
+    $("calendar").innerHTML = `<button type="button" class="calendar-back" data-calendar-back>‹ ${year} overview</button><div class="calendar-head"><button type="button" data-month="-1" aria-label="Previous month">‹</button><strong>${MONTHS_LONG[month]} ${year}</strong><button type="button" data-month="1" aria-label="Next month">›</button></div><div class="calendar-grid">${weekdays}${calendarCells(year, month, items, false)}</div><p class="calendar-hint">${calendarDay === null ? 'Select a day to filter' : `Events on ${MONTHS[month]} ${calendarDay} · tap again to show month`}</p>`;
+  }
 }
 
 function esc(s) {
@@ -438,10 +506,25 @@ async function init() {
   $("groupChips").addEventListener("click", (e) => {
     const btn = e.target.closest(".chip");
     if (!btn) return;
-    state.group = btn.dataset.group;
-    document.querySelectorAll(".chip").forEach((c) => c.classList.toggle("active", c === btn));
-    render();
+    selectGroup(btn.dataset.group);
   });
+  const groups = ["*", "BH", "PES", "NH"];
+  let touchStart = null;
+  $("content").addEventListener("touchstart", (e) => {
+    if (e.touches.length === 1) touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    else touchStart = null;
+  }, { passive: true });
+  $("content").addEventListener("touchend", (e) => {
+    if (!touchStart || e.changedTouches.length !== 1) return;
+    const dx = e.changedTouches[0].clientX - touchStart.x;
+    const dy = e.changedTouches[0].clientY - touchStart.y;
+    touchStart = null;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    const next = Math.max(0, Math.min(groups.length - 1, groups.indexOf(state.group) + (dx < 0 ? 1 : -1)));
+    selectGroup(groups[next], dx);
+  }, { passive: true });
+  $("content").addEventListener("touchcancel", () => { touchStart = null; }, { passive: true });
+  selectGroup(state.group);
   $("list").addEventListener("click", (e) => {
     const card = e.target.closest(".card");
     if (!card) return;
@@ -450,6 +533,26 @@ async function init() {
   });
   $("addBtn").addEventListener("click", () => openSheet(null));
   $("sheetClose").addEventListener("click", closeSheet);
+  $("sheetWrap").addEventListener("click", e => { if (e.target === $("sheetWrap")) closeSheet(); });
+  ["listView", "calendarView"].forEach(id => $(id).addEventListener("click", () => {
+    view = id === "listView" ? "list" : "calendar";
+    $("listView").classList.toggle("active", view === "list");
+    $("calendarView").classList.toggle("active", view === "calendar");
+    render();
+  }));
+  $("calendar").addEventListener("click", e => {
+    const open = e.target.closest("[data-open-month]");
+    const back = e.target.closest("[data-calendar-back]");
+    const year = e.target.closest("[data-year]");
+    const month = e.target.closest("[data-month]");
+    const day = e.target.closest("[data-day]");
+    if (open) { calendarMonth = new Date(calendarMonth.getFullYear(), Number(open.dataset.openMonth), 1); calendarOverview = false; calendarDay = null; }
+    if (back) { calendarOverview = true; calendarDay = null; }
+    if (year) calendarMonth = new Date(calendarMonth.getFullYear() + Number(year.dataset.year), calendarMonth.getMonth(), 1);
+    if (month) { calendarMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + Number(month.dataset.month), 1); calendarDay = null; }
+    if (day) { const n = Number(day.dataset.day); calendarDay = calendarDay === n ? null : n; }
+    if (open || back || year || month || day) render();
+  });
   $("form").addEventListener("submit", saveForm);
   $("deleteBtn").addEventListener("click", deleteItem);
   $("fOrdinal").addEventListener("input", updateTurningHint);
@@ -458,9 +561,19 @@ async function init() {
 
   $("settingsBtn").addEventListener("click", () => {
     $("sUrl").value = state.server;
+    if (window.BirthdayNative) {
+      $("reminderSettings").classList.remove("hidden");
+      const settings = JSON.parse(window.BirthdayNative.getReminderSettings());
+      $("reminderEnabled").checked = settings.enabled;
+      $("reminderTime").value = settings.time;
+      $("reminderDays").value = settings.days;
+    }
     $("settingsWrap").classList.remove("hidden");
   });
   $("settingsClose").addEventListener("click", () => $("settingsWrap").classList.add("hidden"));
+  $("settingsWrap").addEventListener("click", (e) => {
+    if (e.target === $("settingsWrap")) $("settingsWrap").classList.add("hidden");
+  });
   $("settingsSync").addEventListener("click", () => {
     const url = $("sUrl").value.trim().replace(/\/$/, "");
     if (url) {
@@ -475,6 +588,12 @@ async function init() {
     sync();
   });
   $("syncBtn").addEventListener("click", sync);
+  $("reminderSave").addEventListener("click", () => {
+    const days = Number($("reminderDays").value), time = $("reminderTime").value;
+    if (!Number.isInteger(days) || days < 0 || days > 365 || !/^\d\d:\d\d$/.test(time)) { toast("Choose a time and 0–365 days"); return; }
+    window.BirthdayNative.saveReminderSettings($("reminderEnabled").checked, time, days);
+    toast("Reminder settings saved");
+  });
   $("exportBtn").addEventListener("click", exportJson);
 
   // background sync: on load, on focus/online, and every 60s

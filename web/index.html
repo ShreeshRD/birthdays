@@ -19,8 +19,9 @@
     </div>
   </div>
   <div class="filters">
+    <div class="view-switch"><button id="listView" class="active" type="button">Upcoming</button><button id="calendarView" type="button">Calendar</button></div>
     <input id="search" type="search" placeholder="Search name…" autocomplete="off">
-    <div class="chips" id="groupChips">
+    <div class="chips" id="groupChips" aria-label="Filter by group">
       <button class="chip active" data-group="*">All</button>
       <button class="chip" data-group="BH">BH</button>
       <button class="chip" data-group="PES">PES</button>
@@ -29,9 +30,12 @@
   </div>
 </header>
 
-<main>
+<main id="content">
+  <div id="viewBody">
+  <div id="calendar" class="calendar hidden"></div>
   <div id="list" class="list"></div>
   <div id="empty" class="empty hidden">Nothing here yet.</div>
+  </div>
 </main>
 
 <button id="addBtn" class="fab" aria-label="Add birthday">+</button>
@@ -101,6 +105,13 @@
       <input id="sUrl" placeholder="http://192.168.1.5:8787" autocomplete="off">
     </label>
     <div class="meta-line" id="syncInfo">Not synced yet.</div>
+    <div id="reminderSettings" class="hidden">
+      <h3>Birthday reminders</h3>
+      <label class="check-row"><input id="reminderEnabled" type="checkbox"> Enable notifications on this phone</label>
+      <div class="two"><label>Time<input id="reminderTime" type="time" value="09:00"></label><label>Days in advance<input id="reminderDays" type="number" min="0" max="365" value="1"></label></div>
+      <button type="button" id="reminderSave" class="ghost">Save reminder settings</button>
+      <div class="meta-line">Notifications use birthdays saved on this phone. Open the app to sync changes.</div>
+    </div>
     <div class="form-actions">
       <button type="button" id="exportBtn" class="ghost">Export JSON</button>
       <button type="button" id="settingsSync" class="primary">Sync now</button>

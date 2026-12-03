@@ -37,20 +37,23 @@ WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
 # ---- 1. package manifest + assets ----
+"$AAPT2" compile --dir res -o "$WORK/resources.zip"
 "$AAPT2" link \
   --manifest AndroidManifest.xml \
   -I "$PLATFORM" \
   -A assets \
+  --java "$WORK/generated" \
+  "$WORK/resources.zip" \
   --min-sdk-version 24 \
   --target-sdk-version 34 \
   -o "$WORK/base.apk"
 
 # ---- 2. compile Java against android.jar, then dex ----
 mkdir -p "$WORK/classes"
-javac --release 8 -nowarn \
+javac --release 8 -nowarn -g:none \
   -classpath "$PLATFORM" \
   -d "$WORK/classes" \
-  src/com/birthday/tracker/MainActivity.java
+  $(find src -name '*.java')
 
 "$D8" --release --lib "$PLATFORM" --output "$WORK" \
   $(find "$WORK/classes" -name '*.class')

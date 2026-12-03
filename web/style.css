@@ -16,7 +16,7 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
 body {
-  background: var(--bg);
+  background: radial-gradient(ellipse at 50% -10%, #201a32 0, var(--bg) 50%);
   color: var(--text);
   font: 16px/1.45 -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   -webkit-tap-highlight-color: transparent;
@@ -57,9 +57,10 @@ h1 { font-size: 1.35rem; margin: 0; letter-spacing: .2px; }
   border: 1px solid #2c2c36; background: var(--card); color: var(--muted);
   padding: 7px 14px; border-radius: 999px; font-size: 13.5px; cursor: pointer; white-space: nowrap;
 }
-.chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.chip.active { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 3px 14px rgba(139,108,255,.25); }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid #b5a4ff; outline-offset: 2px; }
 
-main { padding: 12px 14px; max-width: 640px; margin: 0 auto; }
+main { padding: 12px 14px; max-width: 640px; min-height: 60vh; margin: 0 auto; }
 
 .month-label {
   font-size: 12.5px; text-transform: uppercase; letter-spacing: 1.2px;
@@ -73,6 +74,7 @@ main { padding: 12px 14px; max-width: 640px; margin: 0 auto; }
   transition: transform .12s ease, background .12s ease;
 }
 .card:active { transform: scale(.985); background: var(--card2); }
+@media (hover: hover) { .card:hover { background: #24232c; border-color: #40384f; transform: translateY(-1px); } }
 .card.today { border-color: var(--accent2); box-shadow: 0 0 0 1px var(--accent2); }
 
 .avatar {
@@ -163,3 +165,52 @@ button.ghost { background: var(--card); color: var(--text); border: 1px solid #2
   font-size: 14px; z-index: 60; box-shadow: var(--shadow); max-width: 86vw; text-align: center;
 }
 .hidden { display: none !important; }
+
+.view-switch { display: flex; gap: 4px; align-self: flex-start; background: #1c1b23; padding: 4px; border-radius: 12px; }
+.view-switch button { border: 0; padding: 7px 14px; border-radius: 9px; background: transparent; color: var(--muted); cursor: pointer; }
+.view-switch button.active { background: #383148; color: #fff; }
+.slide-left { animation: slide-left .22s ease-out; }
+.slide-right { animation: slide-right .22s ease-out; }
+@keyframes slide-left { from { opacity: .3; transform: translateX(28px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes slide-right { from { opacity: .3; transform: translateX(-28px); } to { opacity: 1; transform: translateX(0); } }
+@media (prefers-reduced-motion: reduce) { .slide-left, .slide-right { animation: none; } }
+.calendar { background: var(--card); border: 1px solid #2c2c36; border-radius: 18px; padding: 16px; margin-top: 12px; }
+.calendar-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.calendar-head button { background: #2b2934; color: var(--text); border: 0; border-radius: 9px; width: 36px; height: 36px; font-size: 24px; cursor: pointer; }
+.calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; }
+.weekday { color: var(--muted); font-size: 12px; padding: 5px; }
+.calendar-day { position: relative; color: var(--text); background: transparent; border: 0; border-radius: 10px; min-height: 40px; cursor: pointer; }
+.calendar-day.today { outline: 1px solid var(--accent); }
+.calendar-day.selected { background: var(--accent); color: white; }
+.calendar-day.marked:after { content: ''; position: absolute; bottom: 3px; left: calc(50% - 2px); width: 4px; height: 4px; background: var(--accent2); border-radius: 50%; }
+.calendar-hint { color: var(--muted); font-size: 12px; margin: 12px 0 0; text-align: center; }
+#reminderSettings h3 { font-size: 15px; margin: 22px 0 6px; }
+#reminderSettings label { display: block; color: var(--muted); font-size: 13px; margin: 10px 0; }
+#reminderSettings input:not([type=checkbox]) { width: 100%; }
+#reminderSettings .check-row { display: flex; align-items: center; gap: 8px; }
+#reminderSettings .check-row input { width: auto; margin: 0; }
+
+/* Year overview keeps all twelve months visible in a compact grid. */
+.year-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.year-month { min-width: 0; padding: 10px 6px; background: #24232c; border: 1px solid #383442; border-radius: 12px; color: var(--text); text-align: left; cursor: pointer; }
+.year-month > strong { display: block; padding: 0 3px 6px; font-size: 13px; }
+.year-month .calendar-grid { gap: 1px; }
+.year-month .weekday { padding: 2px 0; font-size: 9px; }
+.year-month .calendar-day { min-height: 29px; font-size: 10px; border-radius: 4px; }
+.calendar-day { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; padding: 2px 0; min-width: 0; }
+.calendar-initials { display: block; max-width: 100%; font-size: 9px; line-height: 1.1; color: var(--accent2); overflow-wrap: anywhere; }
+.year-month .calendar-initials { font-size: 7px; }
+.calendar-day.selected .calendar-initials { color: #fff; }
+.calendar-back { border: 0; background: transparent; color: #c6bfff; padding: 3px 0 12px; font-size: 13px; cursor: pointer; }
+@media (min-width: 600px) { .year-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* Birthday initials are the focal point; the date stays as a quiet label. */
+.calendar-day { gap: 2px; min-height: 54px; }
+.calendar-date { color: #a5a0b2; font-size: 10px; font-weight: 500; }
+.birthday-badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; max-width: 100%; }
+.birthday-badge { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; flex: 0 0 26px; border-radius: 50%; background: hsl(var(--birthday-hue), 65%, 51%); color: #fff; font-size: 13px; line-height: 1; font-weight: 700; box-shadow: 0 2px 7px rgba(0, 0, 0, .28); }
+.calendar-day.selected .calendar-date { color: #fff; }
+.year-month .calendar-day { min-height: 40px; gap: 1px; }
+.year-month .calendar-date { font-size: 9px; }
+.year-month .birthday-badges { gap: 1px; }
+.year-month .birthday-badge { width: 16px; height: 16px; flex-basis: 16px; font-size: 9px; }

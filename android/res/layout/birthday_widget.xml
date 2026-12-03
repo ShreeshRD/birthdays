@@ -1,0 +1,5 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center_vertical" android:padding="16dp" android:background="@drawable/widget_background">
+    <TextView android:id="@+id/widget_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="NEXT BIRTHDAY" android:textColor="#D8CCFF" android:textSize="11sp" />
+    <TextView android:id="@+id/widget_name" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Open Birthdays" android:textColor="#FFFFFF" android:textStyle="bold" android:textSize="20sp" android:maxLines="1" android:ellipsize="end" />
+    <TextView android:id="@+id/widget_days" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#5CE1C6" android:textSize="14sp" />
+</LinearLayout>
