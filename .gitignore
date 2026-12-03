@@ -1,0 +1,20 @@
+# Private birthday records and source screenshots
+/data/
+/*.png
+/plan.md
+
+# Browser captures can contain birthday records
+/.playwright/
+/.playwright-cli/
+/.mimocode/
+
+# Local Android builds, signing keys and generated assets
+/android/*.apk
+/android/*.idsig
+/android/*.keystore
+/android/assets/
+
+# Local configuration and generated Python files
+/web/config.js
+__pycache__/
+*.py[cod]

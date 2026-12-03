@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#121216">
+<title>Birthdays</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="top-row">
+    <h1>Birthdays</h1>
+    <div class="top-actions">
+      <button id="syncBtn" class="icon-btn" title="Sync now" aria-label="Sync now">
+        <span id="syncDot" class="dot pending"></span>
+      </button>
+      <button id="settingsBtn" class="icon-btn" title="Settings" aria-label="Settings">&#9881;</button>
+    </div>
+  </div>
+  <div class="filters">
+    <input id="search" type="search" placeholder="Search name…" autocomplete="off">
+    <div class="chips" id="groupChips">
+      <button class="chip active" data-group="*">All</button>
+      <button class="chip" data-group="BH">BH</button>
+      <button class="chip" data-group="PES">PES</button>
+      <button class="chip" data-group="NH">NH</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div id="list" class="list"></div>
+  <div id="empty" class="empty hidden">Nothing here yet.</div>
+</main>
+
+<button id="addBtn" class="fab" aria-label="Add birthday">+</button>
+
+<div id="sheetWrap" class="sheet-wrap hidden">
+  <div class="sheet" id="sheet">
+    <div class="sheet-head">
+      <h2 id="sheetTitle">Add birthday</h2>
+      <button id="sheetClose" class="icon-btn" aria-label="Close">&times;</button>
+    </div>
+    <form id="form">
+      <label>Name
+        <input id="fName" required maxlength="120" placeholder="e.g. Neeru Singh (BH)">
+      </label>
+      <div class="two">
+        <label>Month
+          <select id="fMonth"></select>
+        </label>
+        <label>Day
+          <select id="fDay"></select>
+        </label>
+      </div>
+      <div class="two">
+        <label>Turning / #
+          <input id="fOrdinal" type="number" min="0" max="150" placeholder="26">
+        </label>
+        <label>Kind
+          <select id="fKind">
+            <option value="birthday">Birthday</option>
+            <option value="anniversary">Anniversary</option>
+            <option value="memorial">Memorial</option>
+            <option value="pet">Pet</option>
+            <option value="other">Other</option>
+          </select>
+        </label>
+      </div>
+      <label>Groups <span class="hint">(comma separated: BH, PES, NH)</span>
+        <input id="fGroups" maxlength="80" placeholder="BH">
+      </label>
+      <label>Notes
+        <textarea id="fNotes" rows="2" maxlength="400"></textarea>
+      </label>
+      <details>
+        <summary>Source details</summary>
+        <label>Raw text
+          <textarea id="fRaw" rows="3" maxlength="500"></textarea>
+        </label>
+        <label>Source file
+          <input id="fSource" maxlength="40" placeholder="1.png">
+        </label>
+      </details>
+      <div class="form-actions">
+        <button type="button" id="deleteBtn" class="danger hidden">Delete</button>
+        <button type="submit" class="primary">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="settingsWrap" class="sheet-wrap hidden">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2>Settings</h2>
+      <button id="settingsClose" class="icon-btn" aria-label="Close">&times;</button>
+    </div>
+    <label>Server URL
+      <input id="sUrl" placeholder="http://192.168.1.5:8787" autocomplete="off">
+    </label>
+    <div class="meta-line" id="syncInfo">Not synced yet.</div>
+    <div class="form-actions">
+      <button type="button" id="exportBtn" class="ghost">Export JSON</button>
+      <button type="button" id="settingsSync" class="primary">Sync now</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
